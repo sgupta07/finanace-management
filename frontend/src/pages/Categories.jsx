@@ -30,8 +30,12 @@ export default function Categories() {
   const [form, setForm] = useState({ name: "", type: "expense", color: PALETTE[0] });
 
   const load = async () => {
-    const r = await api.get("/categories");
-    setItems(r.data);
+    try {
+      const r = await api.get("/categories");
+      setItems(r.data);
+    } catch (e) {
+      console.warn("Categories load failed", e?.response?.status);
+    }
   };
 
   useEffect(() => {

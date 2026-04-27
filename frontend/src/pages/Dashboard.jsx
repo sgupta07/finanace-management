@@ -48,12 +48,16 @@ export default function Dashboard() {
   const [recent, setRecent] = useState([]);
 
   const load = async () => {
-    const [s, t] = await Promise.all([
-      api.get("/insights/summary"),
-      api.get("/transactions"),
-    ]);
-    setSummary(s.data);
-    setRecent(t.data.slice(0, 8));
+    try {
+      const [s, t] = await Promise.all([
+        api.get("/insights/summary"),
+        api.get("/transactions"),
+      ]);
+      setSummary(s.data);
+      setRecent(t.data.slice(0, 8));
+    } catch (e) {
+      console.warn("Dashboard load failed", e?.response?.status);
+    }
   };
 
   useEffect(() => {

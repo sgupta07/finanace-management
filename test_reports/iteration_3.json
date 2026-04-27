@@ -1,0 +1,42 @@
+{
+  "summary": "Re-tested iteration_2 HIGH fixes (dev-overlay race + member-with-no-companies empty state). All four target acceptance criteria PASS. Admin login now shows zero 400 console errors and zero dev-overlay. Member user with zero company assignments correctly renders [data-testid='no-workspace'] on every ledger route (/, /transactions, /budgets, /goals, /categories) with zero console errors and no dev-overlay. ProtectedRoute properly gates on `ready` (fresh load with cleared localStorage redirects to /login with no flash). Admin page loads Users + Companies tabs. Company switcher listed all 5 companies. Smoke APIs return 200 (auth/me, auth/companies, transactions with X-Company-Id). Member correctly redirected from /admin to / (adminOnly gate). Backend untouched per instruction (still 17/17 from iteration_2).",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/admin/companies", "issue": "Still allows duplicate company names (two 'home radhika' visible); pre-existing from iteration_2."},
+      {"endpoint": "POST /api/admin/users & /api/auth/login", "issue": "No password complexity/min-length validation; pre-existing."},
+      {"endpoint": "POST /api/transactions", "issue": "amount<=0 accepted and date only validated as string; pre-existing."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Dashboard charts (admin, Default workspace)", "issues": ["Recharts warnings in console: 'The width(-1) and height(-1) of chart should be greater than 0...' - caused by ResponsiveContainer getting 0 dims during the brief initial layout frame. Non-blocking, purely dev-console warnings, but worth wrapping chart containers in minHeight/minWidth."]},
+      {"screen": "Admin > Users tab", "issues": ["Two companies named 'home radhika' are visible as pill chips, confusing without a unique identifier."]}
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_kosh_auth.py"
+  ],
+  "action_items": [
+    "(Low) Wrap Dashboard Recharts ResponsiveContainer with an explicit minHeight (e.g., 260px) to eliminate the width(-1)/height(-1) warnings on initial render.",
+    "(Low) Enforce unique company name at POST /api/admin/companies (or show created-on date next to duplicates in Admin UI).",
+    "(Low) Add Pydantic validators for amount>0, ISO date, and password min length at backend."
+  ],
+  "critical_code_review_comments": [
+    "AuthContext now correctly exposes `ready` and bootstraps atomically; ProtectedRoute gates on it — race condition from iteration_2 fixed.",
+    "LedgerRoutes in App.js routes all ledger paths to <NoWorkspace /> when !activeCompanyId, eliminating the premature api.get calls that caused 400 + dev-overlay.",
+    "`main` element has key={activeCompanyId} so pages remount cleanly on company switch (verified).",
+    "Still worth adding global axios response interceptor to suppress 400 'X-Company-Id header required' as a silent log instead of throw, to harden against future regressions.",
+    "CORS allow_origins='*' with allow_credentials=True remains — acceptable for demo, not prod."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "100% (17/17 from iter_2, unchanged)", "frontend": "100% on targeted re-test acceptance criteria (a,b,c,d all PASS)"},
+  "test_credentials": "admin@kosh.app / Kosh@Admin2026. Created during this run: test_empty_1777304947@kosh.app / Empty@123 (0 company assignments, used to verify NoWorkspace). Previous test users from iter_2 still present.",
+  "seed_data_creation": "Created one no-workspace member (test_empty_1777304947@kosh.app) via POST /api/admin/users with company_ids=[]. Admin may clean up TEST_* and test_empty_* artefacts if desired.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Iteration_2 HIGH fixes (dev-overlay + no-workspace empty state) are VERIFIED in iteration_3. ProtectedRoute gates on `ready`, LedgerRoutes falls back to <NoWorkspace /> when activeCompanyId is empty, main remounts via key={activeCompanyId}. Only remaining items are LOW priority: Recharts minHeight warning, duplicate company-name allowed, and missing Pydantic validators. Backend suite at /app/backend/tests/test_kosh_auth.py remains green; /app/backend/tests/test_kosh_api.py is stale (no auth headers) — consider deleting.",
+  "rca of the issue": "Prior RCA (uncaught 400 → dev-overlay fullscreen) is resolved by two coordinated changes verified today: (1) AuthProvider exposes a `ready` flag and defers rendering any ProtectedRoute children until bootstrap + loadCompanies complete, so no page-level useEffect fires api.get('/transactions') before activeCompanyId is known. (2) LedgerRoutes branches on activeCompanyId and mounts <NoWorkspace /> when empty, so members with zero company assignments never call ledger APIs. Direct curl to /api/transactions without X-Company-Id still returns 400 (correct backend behaviour) but this path is no longer reachable from the UI for a 0-company member."
+}

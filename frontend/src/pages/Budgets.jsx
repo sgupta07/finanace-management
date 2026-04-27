@@ -29,12 +29,16 @@ export default function Budgets() {
   const [form, setForm] = useState({ category: "", amount: "" });
 
   const load = async () => {
-    const [b, c] = await Promise.all([
-      api.get("/insights/budget-progress"),
-      api.get("/categories"),
-    ]);
-    setItems(b.data);
-    setCats(c.data.filter((x) => x.type === "expense"));
+    try {
+      const [b, c] = await Promise.all([
+        api.get("/insights/budget-progress"),
+        api.get("/categories"),
+      ]);
+      setItems(b.data);
+      setCats(c.data.filter((x) => x.type === "expense"));
+    } catch (e) {
+      console.warn("Budgets load failed", e?.response?.status);
+    }
   };
 
   useEffect(() => {

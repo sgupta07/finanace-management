@@ -8,6 +8,7 @@ export const useAuth = () => useContext(AuthContext);
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(undefined); // undefined = loading, null = unauthenticated
   const [companies, setCompanies] = useState([]);
+  const [ready, setReady] = useState(false); // true once bootstrap completes
   const [activeCompanyId, setActiveCompanyId] = useState(
     () => localStorage.getItem("kosh_company_id") || ""
   );
@@ -35,6 +36,7 @@ export function AuthProvider({ children }) {
     const token = localStorage.getItem("kosh_token");
     if (!token) {
       setUser(null);
+      setReady(true);
       return;
     }
     try {
@@ -44,6 +46,8 @@ export function AuthProvider({ children }) {
     } catch {
       localStorage.removeItem("kosh_token");
       setUser(null);
+    } finally {
+      setReady(true);
     }
   }, [loadCompanies]);
 
@@ -78,7 +82,7 @@ export function AuthProvider({ children }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, companies, activeCompanyId, login, logout, switchCompany, refreshCompanies }}
+      value={{ user, companies, activeCompanyId, ready, login, logout, switchCompany, refreshCompanies }}
     >
       {children}
     </AuthContext.Provider>

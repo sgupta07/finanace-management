@@ -24,8 +24,12 @@ export default function Goals() {
   const [editingId, setEditingId] = useState(null);
 
   const load = async () => {
-    const r = await api.get("/goals");
-    setItems(r.data);
+    try {
+      const r = await api.get("/goals");
+      setItems(r.data);
+    } catch (e) {
+      console.warn("Goals load failed", e?.response?.status);
+    }
   };
 
   useEffect(() => {

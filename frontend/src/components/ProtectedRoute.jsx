@@ -2,8 +2,8 @@ import { Navigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 
 export default function ProtectedRoute({ children, adminOnly = false }) {
-  const { user } = useAuth();
-  if (user === undefined) {
+  const { user, ready } = useAuth();
+  if (!ready) {
     return (
       <div
         data-testid="auth-loading"

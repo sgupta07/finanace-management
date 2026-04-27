@@ -43,9 +43,13 @@ export default function Transactions() {
   const [filterCategory, setFilterCategory] = useState("all");
 
   const load = async () => {
-    const [t, c] = await Promise.all([api.get("/transactions"), api.get("/categories")]);
-    setTxns(t.data);
-    setCats(c.data);
+    try {
+      const [t, c] = await Promise.all([api.get("/transactions"), api.get("/categories")]);
+      setTxns(t.data);
+      setCats(c.data);
+    } catch (e) {
+      console.warn("Transactions load failed", e?.response?.status);
+    }
   };
 
   useEffect(() => {

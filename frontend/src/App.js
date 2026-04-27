@@ -4,6 +4,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import UserMenu from "@/components/UserMenu";
+import NoWorkspace from "@/components/NoWorkspace";
 import Dashboard from "@/pages/Dashboard";
 import Transactions from "@/pages/Transactions";
 import Budgets from "@/pages/Budgets";
@@ -94,26 +95,49 @@ function AppRoutes() {
         element={
           <ProtectedRoute>
             <Shell>
-              <Routes>
-                <Route path="/" element={<Dashboard />} />
-                <Route path="/transactions" element={<Transactions />} />
-                <Route path="/budgets" element={<Budgets />} />
-                <Route path="/goals" element={<Goals />} />
-                <Route path="/categories" element={<Categories />} />
-                <Route
-                  path="/admin"
-                  element={
-                    <ProtectedRoute adminOnly>
-                      <Admin />
-                    </ProtectedRoute>
-                  }
-                />
-                <Route path="*" element={<Navigate to="/" replace />} />
-              </Routes>
+              <LedgerRoutes />
             </Shell>
           </ProtectedRoute>
         }
       />
+    </Routes>
+  );
+}
+
+function LedgerRoutes() {
+  const { activeCompanyId } = useAuth();
+  // If user has no workspace yet (and isn't on /admin), show placeholder
+  return (
+    <Routes>
+      <Route
+        path="/"
+        element={activeCompanyId ? <Dashboard /> : <NoWorkspace />}
+      />
+      <Route
+        path="/transactions"
+        element={activeCompanyId ? <Transactions /> : <NoWorkspace />}
+      />
+      <Route
+        path="/budgets"
+        element={activeCompanyId ? <Budgets /> : <NoWorkspace />}
+      />
+      <Route
+        path="/goals"
+        element={activeCompanyId ? <Goals /> : <NoWorkspace />}
+      />
+      <Route
+        path="/categories"
+        element={activeCompanyId ? <Categories /> : <NoWorkspace />}
+      />
+      <Route
+        path="/admin"
+        element={
+          <ProtectedRoute adminOnly>
+            <Admin />
+          </ProtectedRoute>
+        }
+      />
+      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
 }

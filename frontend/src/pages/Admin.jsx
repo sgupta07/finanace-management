@@ -43,9 +43,13 @@ export default function Admin() {
   });
 
   const load = async () => {
-    const [u, c] = await Promise.all([api.get("/admin/users"), api.get("/admin/companies")]);
-    setUsers(u.data);
-    setCompanies(c.data);
+    try {
+      const [u, c] = await Promise.all([api.get("/admin/users"), api.get("/admin/companies")]);
+      setUsers(u.data);
+      setCompanies(c.data);
+    } catch (e) {
+      console.warn("Admin load failed", e?.response?.status);
+    }
   };
 
   useEffect(() => {
