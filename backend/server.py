@@ -11,6 +11,7 @@ import uuid
 from datetime import datetime, timezone, timedelta
 from collections import defaultdict
 import secrets
+import re
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -440,7 +441,7 @@ async def create_company(payload: CreateCompanyRequest, _: dict = Depends(admin_
     name = payload.name.strip()
     if not name:
         raise HTTPException(400, "Company name required")
-    existing = await db.companies.find_one({"name": {"$regex": f"^{name}$", "$options": "i"}})
+    existing = await db.companies.find_one({"name": {"$regex": f"^{re.escape(name)}$", "$options": "i"}})
     if existing:
         raise HTTPException(400, "A company with this name already exists")
     c = {"id": str(uuid.uuid4()), "name": name, "created_at": now_iso()}

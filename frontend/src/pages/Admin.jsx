@@ -45,11 +45,36 @@ export default function Admin() {
 
   const load = async () => {
     try {
-      const [u, c] = await Promise.all([api.get("/admin/users"), api.get("/admin/companies")]);
+      const [u, c, rr] = await Promise.all([
+        api.get("/admin/users"),
+        api.get("/admin/companies"),
+        api.get("/admin/password-reset-requests"),
+      ]);
       setUsers(u.data);
       setCompanies(c.data);
+      setResetRequests(rr.data);
     } catch (e) {
       console.warn("Admin load failed", e?.response?.status);
+    }
+  };
+
+  const copyResetLink = async (token) => {
+    const link = `${window.location.origin}/reset-password/${token}`;
+    try {
+      await navigator.clipboard.writeText(link);
+      toast.success("Reset link copied — share it privately");
+    } catch {
+      window.prompt("Copy this reset link:", link);
+    }
+  };
+
+  const dismissReset = async (token) => {
+    try {
+      await api.delete(`/admin/password-reset-requests/${token}`);
+      toast.success("Request dismissed");
+      load();
+    } catch (err) {
+      toast.error(errDetail(err.response?.data?.detail));
     }
   };
 
