@@ -1,0 +1,33 @@
+{
+  "summary": "Kosh finance manager tested end-to-end. 9/9 backend API tests passed. Full UI smoke test passed: navigation across Overview/Transactions/Budgets/Goals/Categories, transaction create flow, filter flow, budget create flow all work. Dashboard renders stat cards, area chart, donut chart correctly.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Dialogs (Transaction/Budget/Category/Goal)", "issues": ["Radix DialogContent missing aria-describedby/Description - accessibility warning in console (minor)"]},
+      {"screen": "Dashboard", "issues": ["Recharts emits transient 'width(-1)/height(-1)' warnings on initial paint before ResponsiveContainer measures - cosmetic, charts render correctly"]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_kosh_api.py", "/app/test_reports/pytest/pytest_results.xml"],
+  "action_items": [
+    "(Optional) Add DialogDescription or aria-describedby to each DialogContent to silence accessibility warnings",
+    "(Optional) Set explicit min-height on Recharts ResponsiveContainer parent to avoid initial -1 warnings"
+  ],
+  "critical_code_review_comments": [
+    "server.py uses deprecated FastAPI @app.on_event('startup'/'shutdown') - should migrate to lifespan context manager (non-blocking, still works).",
+    "CORS allow_origins defaults to '*' with allow_credentials=True which browsers reject together; acceptable for single-user demo but flag for production.",
+    "No input validation on amount>0 or date format in backend Pydantic models - negative amounts would be accepted.",
+    "Budget upsert by category is fine, but there's no uniqueness index in Mongo to prevent races.",
+    "Categories uniqueness not enforced - duplicate custom category names can be created."
+  ],
+  "updated_files": ["/app/backend/tests/test_kosh_api.py"],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "seed_data_creation": "Test-prefixed (TEST_) transactions/categories/goals are created and cleaned up within tests. One UI-created transaction (Food & Dining ₹555) and one budget (Food & Dining ₹4000) remain in DB from the UI smoke test.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Backend pytest file at /app/backend/tests/test_kosh_api.py (9 tests, all passing). UI smoke test covered nav, txn create+filter, budget create, goals/categories loads. Default categories auto-seeded on first /api/categories call. Currency INR. No auth."
+}
