@@ -8,8 +8,9 @@ from pathlib import Path
 from pydantic import BaseModel, Field, ConfigDict, EmailStr
 from typing import List, Optional, Literal
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from collections import defaultdict
+import secrets
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -77,6 +78,13 @@ class UpdateUserRequest(BaseModel):
     is_active: Optional[bool] = None
 
 class ResetPasswordRequest(BaseModel):
+    new_password: str
+
+class ForgotPasswordRequest(BaseModel):
+    email: EmailStr
+
+class ResetWithTokenRequest(BaseModel):
+    token: str
     new_password: str
 
 class Company(BaseModel):
@@ -262,6 +270,84 @@ async def my_companies(user: dict = Depends(current_user)):
     return companies
 
 
+# ---------- Password reset (user-initiated, admin-mediated) ----------
+RESET_TOKEN_TTL_HOURS = 24
+
+
+@api_router.post("/auth/forgot-password")
+async def forgot_password(payload: ForgotPasswordRequest):
+    """Create a reset request. Always returns 200 (no email-enumeration)."""
+    email = payload.email.lower().strip()
+    user = await db.users.find_one({"email": email}, {"_id": 0})
+    if user and user.get("is_active", True):
+        token = secrets.token_urlsafe(32)
+        now = datetime.now(timezone.utc)
+        await db.password_reset_tokens.insert_one({
+            "id": str(uuid.uuid4()),
+            "token": token,
+            "user_id": user["id"],
+            "email": user["email"],
+            "created_at": now.isoformat(),
+            "expires_at": (now + timedelta(hours=RESET_TOKEN_TTL_HOURS)).isoformat(),
+            "used": False,
+        })
+    return {"ok": True, "message": "If that email exists, your admin has been notified."}
+
+
+@api_router.get("/auth/reset-password/{token}")
+async def reset_token_info(token: str):
+    """Validate token for UI display. Returns email if valid."""
+    rec = await db.password_reset_tokens.find_one({"token": token}, {"_id": 0})
+    if not rec or rec.get("used"):
+        raise HTTPException(404, "Reset link is invalid or already used")
+    expires = datetime.fromisoformat(rec["expires_at"])
+    if datetime.now(timezone.utc) > expires:
+        raise HTTPException(410, "Reset link has expired")
+    return {"email": rec["email"]}
+
+
+@api_router.post("/auth/reset-password")
+async def reset_password_with_token(payload: ResetWithTokenRequest):
+    if len(payload.new_password) < 6:
+        raise HTTPException(400, "Password must be at least 6 characters")
+    rec = await db.password_reset_tokens.find_one({"token": payload.token}, {"_id": 0})
+    if not rec or rec.get("used"):
+        raise HTTPException(404, "Reset link is invalid or already used")
+    expires = datetime.fromisoformat(rec["expires_at"])
+    if datetime.now(timezone.utc) > expires:
+        raise HTTPException(410, "Reset link has expired")
+    await db.users.update_one(
+        {"id": rec["user_id"]},
+        {"$set": {"password_hash": hash_password(payload.new_password)}},
+    )
+    await db.password_reset_tokens.update_one(
+        {"token": payload.token},
+        {"$set": {"used": True, "consumed_at": now_iso()}},
+    )
+    return {"ok": True}
+
+
+@api_router.get("/admin/password-reset-requests")
+async def admin_list_reset_requests(_: dict = Depends(admin_user)):
+    now = datetime.now(timezone.utc).isoformat()
+    items = await db.password_reset_tokens.find(
+        {"used": False, "expires_at": {"$gt": now}}, {"_id": 0}
+    ).sort("created_at", -1).to_list(500)
+    return items
+
+
+@api_router.delete("/admin/password-reset-requests/{token}")
+async def admin_dismiss_reset_request(token: str, _: dict = Depends(admin_user)):
+    res = await db.password_reset_tokens.update_one(
+        {"token": token}, {"$set": {"used": True, "consumed_at": now_iso(), "dismissed": True}}
+    )
+    if res.matched_count == 0:
+        raise HTTPException(404, "Request not found")
+    return {"ok": True}
+
+
+
+
 # ---------- Admin: Users ----------
 @api_router.get("/admin/users")
 async def list_users(_: dict = Depends(admin_user)):
@@ -351,7 +437,13 @@ async def admin_list_companies(_: dict = Depends(admin_user)):
 
 @api_router.post("/admin/companies")
 async def create_company(payload: CreateCompanyRequest, _: dict = Depends(admin_user)):
-    c = {"id": str(uuid.uuid4()), "name": payload.name, "created_at": now_iso()}
+    name = payload.name.strip()
+    if not name:
+        raise HTTPException(400, "Company name required")
+    existing = await db.companies.find_one({"name": {"$regex": f"^{name}$", "$options": "i"}})
+    if existing:
+        raise HTTPException(400, "A company with this name already exists")
+    c = {"id": str(uuid.uuid4()), "name": name, "created_at": now_iso()}
     await db.companies.insert_one(c)
     c.pop("_id", None)
     return c

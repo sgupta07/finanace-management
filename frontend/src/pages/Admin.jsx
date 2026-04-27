@@ -21,7 +21,7 @@ import {
   SelectItem,
 } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { Plus, Trash2, KeyRound, Power, Building2 } from "lucide-react";
+import { Plus, Trash2, KeyRound, Power, Building2, Copy, MailCheck } from "lucide-react";
 import { toast } from "sonner";
 
 export default function Admin() {
@@ -34,6 +34,7 @@ export default function Admin() {
   const [resetOpen, setResetOpen] = useState(false);
   const [resetUser, setResetUser] = useState(null);
   const [newPassword, setNewPassword] = useState("");
+  const [resetRequests, setResetRequests] = useState([]);
   const [form, setForm] = useState({
     email: "",
     password: "",
@@ -173,6 +174,21 @@ export default function Admin() {
           </TabsTrigger>
           <TabsTrigger value="companies" data-testid="tab-companies" className="data-[state=active]:bg-white">
             Companies
+          </TabsTrigger>
+          <TabsTrigger
+            value="resets"
+            data-testid="tab-resets"
+            className="data-[state=active]:bg-white relative"
+          >
+            Reset requests
+            {resetRequests.length > 0 && (
+              <span
+                data-testid="reset-badge"
+                className="ml-2 bg-[#D26A59] text-white text-[10px] font-mono-num rounded-full px-1.5 py-0.5 leading-none"
+              >
+                {resetRequests.length}
+              </span>
+            )}
           </TabsTrigger>
         </TabsList>
 
@@ -446,6 +462,74 @@ export default function Admin() {
             ))}
           </div>
         </TabsContent>
+
+        <TabsContent value="resets">
+          {resetRequests.length === 0 ? (
+            <div className="bg-white border border-[#EAE8E3] rounded-lg p-12 text-center text-sm text-[#696E69]">
+              No pending reset requests.
+            </div>
+          ) : (
+            <div className="bg-white border border-[#EAE8E3] rounded-lg overflow-hidden">
+              <table className="w-full">
+                <thead>
+                  <tr>
+                    <th className="text-xs tracking-[0.2em] uppercase font-bold text-[#696E69] text-left px-6 py-4">Email</th>
+                    <th className="text-xs tracking-[0.2em] uppercase font-bold text-[#696E69] text-left px-6 py-4">Requested</th>
+                    <th className="text-xs tracking-[0.2em] uppercase font-bold text-[#696E69] text-left px-6 py-4">Expires</th>
+                    <th className="text-xs tracking-[0.2em] uppercase font-bold text-[#696E69] text-right px-6 py-4">Actions</th>
+                  </tr>
+                </thead>
+                <tbody data-testid="reset-requests-table-body">
+                  {resetRequests.map((r) => (
+                    <tr
+                      key={r.token}
+                      className="border-t border-[#EAE8E3] hover:bg-[#FBFBF9]"
+                      data-testid={`reset-row-${r.id}`}
+                    >
+                      <td className="px-6 py-4 text-sm font-mono-num">{r.email}</td>
+                      <td className="px-6 py-4 text-xs text-[#696E69] font-mono-num">
+                        {new Date(r.created_at).toLocaleString("en-IN", {
+                          day: "2-digit",
+                          month: "short",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}
+                      </td>
+                      <td className="px-6 py-4 text-xs text-[#696E69] font-mono-num">
+                        {new Date(r.expires_at).toLocaleString("en-IN", {
+                          day: "2-digit",
+                          month: "short",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}
+                      </td>
+                      <td className="px-6 py-4 text-right">
+                        <div className="flex justify-end gap-2">
+                          <button
+                            onClick={() => copyResetLink(r.token)}
+                            data-testid={`copy-link-${r.id}`}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#1F4E3D] text-white text-xs hover:bg-[#163B2E] transition-colors"
+                          >
+                            <Copy className="w-3 h-3" strokeWidth={1.75} /> Copy link
+                          </button>
+                          <button
+                            onClick={() => dismissReset(r.token)}
+                            data-testid={`dismiss-${r.id}`}
+                            title="Dismiss"
+                            className="p-2 rounded-md hover:bg-[#F3F1ED] text-[#696E69]"
+                          >
+                            <MailCheck className="w-3.5 h-3.5" strokeWidth={1.5} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </TabsContent>
+
       </Tabs>
 
       <Dialog open={resetOpen} onOpenChange={setResetOpen}>

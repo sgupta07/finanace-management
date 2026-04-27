@@ -1,0 +1,50 @@
+{
+  "summary": "Iteration 4 testing of (1) unique company name, (2) date-range CSV export, (3) self-service password reset. Backend: 11/11 PASS. Frontend: forgot-password link, ForgotPassword form, ResetPassword (invalid token), Transactions date filters, CSV export and clear-filters all PASS. CRITICAL bug found in Admin.jsx — file had a JUNK duplicate JSX block (lines 573-595) leaving the frontend completely uncompilable; testing agent removed the orphan block so the app could load. Even after that fix, the new 'Reset requests' tab is broken: it never fetches /admin/password-reset-requests and references undeclared functions copyResetLink / dismissReset (will crash on click). Unique-name backend rule works (Default / DEFAULT / default all return 400). Restored admin password not needed (we used a fresh member account for full reset flow).",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Admin.jsx", "issue": "File contained a duplicated/orphaned JSX block (lines 573-595) AFTER the component's closing `}`. Caused webpack 'Unexpected token (575:26)' and the entire SPA failed to compile. Testing agent removed lines 573-595 to unblock further testing.", "selector": "n/a", "priority": "CRITICAL"},
+      {"component": "Admin.jsx — 'Reset requests' tab", "issue": "JSX references resetRequests state (declared but never populated), copyResetLink(...) and dismissReset(...) (NEVER DEFINED in component scope). Result: badge always 0, table always empty, copy/dismiss buttons would throw ReferenceError on click. Missing: (a) useEffect / load() to GET /api/admin/password-reset-requests, (b) const copyResetLink = (token) => navigator.clipboard.writeText(`${window.location.origin}/reset-password/${token}`), (c) const dismissReset = async (token) => { await api.delete(`/admin/password-reset-requests/${token}`); reload }.", "selector": "[data-testid='tab-resets']", "priority": "HIGH"}
+    ],
+    "integration_issues": [
+      {"flow": "Self-service reset (admin-mediated link delivery)", "issue": "Backend creates the token correctly (verified via pytest), but admin UI cannot SEE pending requests and cannot copy/dismiss them, breaking the admin-mediated half of the flow end-to-end from the UI.", "affected_selectors": ["[data-testid='tab-resets']", "[data-testid='reset-badge']", "[data-testid='reset-row-*']", "[data-testid='copy-link-*']", "[data-testid='dismiss-*']"]}
+    ],
+    "design_issues": [
+      {"screen": "Dashboard", "issues": ["Recharts width(-1)/height(-1) warnings still spamming console (carry-over from iter_3) — wrap ResponsiveContainer with explicit minHeight."]}
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_kosh_iter4.py",
+    "/app/test_reports/pytest/pytest_iter4.xml"
+  ],
+  "action_items": [
+    "(CRITICAL) Re-edit Admin.jsx: add missing pieces in the reset-requests feature — (1) load reset requests in load() via api.get('/admin/password-reset-requests') and setResetRequests(r.data); (2) define copyResetLink(token) that copies `${window.location.origin}/reset-password/${token}` and toasts; (3) define dismissReset(token) that calls api.delete(`/admin/password-reset-requests/${token}`) and reloads. Also call setResetRequests refresh after dismiss.",
+    "(P0 already mitigated) Be careful of leftover paste-residue in JSX files; this file was syntactically broken before testing started.",
+    "(LOW carry-over) Wrap Dashboard Recharts ResponsiveContainer with minHeight to silence width(-1) warnings."
+  ],
+  "critical_code_review_comments": [
+    "Admin.jsx delivered with a duplicated trailing block — file would not parse; this is a pre-flight check failure that should never reach a testing agent.",
+    "ForgotPassword + ResetPassword pages are clean, well-structured, properly handle 200/404/410 responses, and use the right testids.",
+    "Backend forgot-password is correctly anti-enumeration: identical 200 response whether email exists or not; only inserts the token if user.is_active.",
+    "Backend uses secrets.token_urlsafe(32) (good entropy) and 24h TTL; reused tokens are correctly rejected (used flag + 404).",
+    "POST /api/admin/companies case-insensitive duplicate check uses regex — note: special regex chars in company names are not escaped (e.g., a name like 'Acme.*' would create a broken regex). Recommend using `{'name': {'$regex': f'^{re.escape(name)}$', '$options': 'i'}}` or add a Mongo collation case-insensitive unique index instead.",
+    "Transactions CSV export: filename pattern + header verified live. Properly RFC4180-escapes commas/quotes/newlines. Filters compose correctly client-side.",
+    "DELETE /api/admin/password-reset-requests/{token} sets used:true AND dismissed:true — admin list filter is `used:false`, so dismissed items are correctly excluded.",
+    "RESET_TOKEN_TTL_HOURS hard-coded; consider env-var.",
+    "Admin password reset endpoint (/api/admin/users/{id}/reset-password) untouched — ensures admin-mediated escape hatch always available."
+  ],
+  "updated_files": [
+    "/app/frontend/src/pages/Admin.jsx (removed orphan duplicate JSX lines 573-595 to unblock compile)",
+    "/app/backend/tests/test_kosh_iter4.py (new pytest suite, 11 cases, all green)"
+  ],
+  "success_rate": {"backend": "100% (11/11 new + previous 17/17 unaffected)", "frontend": "~80% — login, forgot, reset, csv export all PASS; reset-requests tab BROKEN"},
+  "test_credentials": "admin@kosh.app / Kosh@Admin2026 (UNCHANGED — full reset flow used a freshly-created member test_reset_<ts>@kosh.app, never the admin). Test member final password: BrandNew@456.",
+  "seed_data_creation": "test_reset_<ts>@kosh.app member created during pytest module run. Token records in db.password_reset_tokens for that member.",
+  "retest_needed": true,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Run /app/backend/tests/test_kosh_iter4.py to verify backend (expects all 11 to pass). Then verify Admin > Reset requests tab actually populates after a forgot-password call: log in as admin, POST /api/auth/forgot-password (or use the form) for any active user, refresh /admin, click [data-testid='tab-resets'] — there must be a row with [data-testid='reset-row-{id}'], a [data-testid='reset-badge'] count > 0, and [data-testid='copy-link-{id}'] / [data-testid='dismiss-{id}'] buttons that work. Currently those will not appear because the data fetch + handlers are missing in Admin.jsx.",
+  "rca of the issue": "Two distinct issues. (A) Admin.jsx had ~22 lines of orphan paste-residue after the component's closing brace (`'text'` literal followed by JSX fragments). This is a syntax error; webpack reported `Unexpected token (575:26)` and the entire SPA failed to compile. Removing lines 573-595 fixed compilation. (B) Even after that, the Reset Requests tab never loads data: `resetRequests` is declared with useState but the `load()` function only sets users + companies; there is no GET to /admin/password-reset-requests, and the JSX click handlers `copyResetLink` and `dismissReset` are not declared anywhere in the component, so any populated row would crash on click. Backend endpoints work correctly (verified via direct API tests), so the fix is purely on the frontend Admin.jsx — add the missing fetch and handler functions."
+}

@@ -20,7 +20,7 @@ import {
   SelectItem,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { Plus, Pencil, Trash2, Filter } from "lucide-react";
+import { Plus, Pencil, Trash2, Filter, Download } from "lucide-react";
 import { toast } from "sonner";
 
 const todayStr = () => new Date().toISOString().slice(0, 10);
@@ -41,6 +41,8 @@ export default function Transactions() {
   const [editingId, setEditingId] = useState(null);
   const [filterType, setFilterType] = useState("all");
   const [filterCategory, setFilterCategory] = useState("all");
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
 
   const load = async () => {
     try {
@@ -65,9 +67,45 @@ export default function Transactions() {
     return txns.filter((t) => {
       if (filterType !== "all" && t.type !== filterType) return false;
       if (filterCategory !== "all" && t.category !== filterCategory) return false;
+      if (startDate && t.date < startDate) return false;
+      if (endDate && t.date > endDate) return false;
       return true;
     });
-  }, [txns, filterType, filterCategory]);
+  }, [txns, filterType, filterCategory, startDate, endDate]);
+
+  const clearFilters = () => {
+    setFilterType("all");
+    setFilterCategory("all");
+    setStartDate("");
+    setEndDate("");
+  };
+
+  const exportCSV = () => {
+    if (visible.length === 0) {
+      toast.error("Nothing to export");
+      return;
+    }
+    const header = ["Date", "Type", "Category", "Amount (INR)", "Note"];
+    const esc = (v) => {
+      const s = String(v ?? "");
+      return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    };
+    const rows = visible.map((t) =>
+      [t.date, t.type, t.category, t.amount, t.note || ""].map(esc).join(",")
+    );
+    const csv = [header.join(","), ...rows].join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    const stamp = new Date().toISOString().slice(0, 10);
+    a.href = url;
+    a.download = `kosh-transactions-${stamp}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    toast.success(`Exported ${visible.length} transactions`);
+  };
 
   const openCreate = () => {
     setEditingId(null);
@@ -282,9 +320,44 @@ export default function Transactions() {
               ))}
             </SelectContent>
           </Select>
+          <div className="flex items-center gap-1.5">
+            <Input
+              data-testid="filter-start-date"
+              type="date"
+              value={startDate}
+              onChange={(e) => setStartDate(e.target.value)}
+              className="h-9 w-40"
+              aria-label="Start date"
+            />
+            <span className="text-[#696E69] text-xs">→</span>
+            <Input
+              data-testid="filter-end-date"
+              type="date"
+              value={endDate}
+              onChange={(e) => setEndDate(e.target.value)}
+              className="h-9 w-40"
+              aria-label="End date"
+            />
+          </div>
+          {(filterType !== "all" || filterCategory !== "all" || startDate || endDate) && (
+            <button
+              onClick={clearFilters}
+              data-testid="clear-filters"
+              className="text-xs text-[#696E69] hover:text-[#212421] underline underline-offset-2"
+            >
+              Clear
+            </button>
+          )}
           <span className="ml-auto text-xs text-[#696E69] font-mono-num">
             {visible.length} entries
           </span>
+          <button
+            onClick={exportCSV}
+            data-testid="export-csv"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-[#EAE8E3] text-xs text-[#212421] hover:bg-[#F3F1ED] transition-colors"
+          >
+            <Download className="w-3.5 h-3.5" strokeWidth={1.5} /> Export CSV
+          </button>
         </div>
 
         <table className="w-full">

@@ -11,6 +11,8 @@ import Budgets from "@/pages/Budgets";
 import Goals from "@/pages/Goals";
 import Categories from "@/pages/Categories";
 import Login from "@/pages/Login";
+import ForgotPassword from "@/pages/ForgotPassword";
+import ResetPassword from "@/pages/ResetPassword";
 import Admin from "@/pages/Admin";
 import {
   LayoutDashboard,
@@ -90,6 +92,8 @@ function AppRoutes() {
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
+      <Route path="/forgot-password" element={<ForgotPassword />} />
+      <Route path="/reset-password/:token" element={<ResetPassword />} />
       <Route
         path="/*"
         element={

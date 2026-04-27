@@ -98,6 +98,15 @@ export default function Login() {
               {busy ? "Signing in…" : "Sign in"}
             </Button>
           </form>
+          <div className="mt-6 text-center">
+            <a
+              href="/forgot-password"
+              data-testid="forgot-password-link"
+              className="text-xs text-[#696E69] hover:text-[#1F4E3D] hover:underline"
+            >
+              Forgot password?
+            </a>
+          </div>
         </div>
 
         <p className="text-center text-xs text-[#696E69] mt-6 font-mono-num">
