@@ -19,14 +19,21 @@ Subsequent requirement: "make this system so multipule user can access this syst
 - Transactions CRUD + filters, Categories default+custom, Budgets per category, Savings Goals, Dashboard (area + donut + recent list)
 - Bulk import of 43 real transactions (₹15L income / ₹6.9L expense across Jan–Apr 2026)
 
-### V1.1 (multi-user, current)
+### V1.1 (multi-user)
 - JWT email+password auth; admin auto-seeded from env (idempotent)
 - Workspace/Company model — admin creates companies, adds users
 - Admin panel: list/create users, disable/enable, reset password, assign users to companies, create/delete companies
 - Company switcher in top-right user menu
 - `NoWorkspace` empty-state for members without company assignments
 - Migration moved existing 43 transactions into a **Default** company under admin
-- `ready` flag in AuthContext + `LedgerRoutes` gating on `activeCompanyId` fixed race condition
+
+### V1.2 (current)
+- Unique company name enforcement (case-insensitive, regex-escaped)
+- Date-range picker on Transactions + CSV export respecting all active filters
+- Self-service password reset flow:
+  - `/forgot-password` page → anti-enumeration response
+  - Admin sees pending requests in new "Reset requests" tab with "Copy link" + "Dismiss"
+  - `/reset-password/{token}` page → 24h TTL tokens, single-use
 
 ## Seeded Admin
 - `admin@kosh.app` / `Kosh@Admin2026` (see `/app/memory/test_credentials.md`)
