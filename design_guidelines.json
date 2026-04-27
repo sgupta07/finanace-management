@@ -1,0 +1,116 @@
+{
+  "project_name": "Earthy Personal Finance Dashboard",
+  "theme": "light",
+  "archetype": "1 (Organic & Earthy)",
+  "currency": "₹",
+  "core_philosophy": "Reduce financial anxiety through grounded, matte, and physical design choices. Avoid fintech-bro tech styles. Act as a calming, premium ceramic tool for money management.",
+  "colors": {
+    "background": "#FBFBF9",
+    "surface": "#FFFFFF",
+    "surface_muted": "#F3F1ED",
+    "text_primary": "#212421",
+    "text_secondary": "#696E69",
+    "primary": "#1F4E3D",
+    "primary_hover": "#163B2E",
+    "accent_credit": "#5C8065",
+    "accent_debit": "#D26A59",
+    "accent_warning": "#E8B253",
+    "border": "#EAE8E3",
+    "chart_palette": ["#5C8065", "#D26A59", "#E8B253", "#829399", "#C5A880", "#1F4E3D"]
+  },
+  "typography": {
+    "heading_font": "'Cabinet Grotesk', 'Outfit', sans-serif",
+    "body_font": "'Satoshi', 'Karla', sans-serif",
+    "mono_font": "'JetBrains Mono', monospace",
+    "hierarchy": {
+      "h1": "text-4xl sm:text-5xl tracking-tight font-light text-text_primary",
+      "h2": "text-2xl sm:text-3xl tracking-tight font-medium text-text_primary",
+      "h3": "text-xl sm:text-2xl font-medium text-text_primary",
+      "h4": "text-lg font-medium text-text_primary",
+      "body": "text-base leading-relaxed text-text_secondary",
+      "small": "text-sm text-text_secondary",
+      "label": "text-xs tracking-[0.2em] uppercase font-bold text-text_secondary",
+      "currency_large": "font-mono text-4xl sm:text-5xl tracking-tight text-text_primary"
+    },
+    "rules": [
+      "Use mono_font for all currency values and numbers to ensure tabular lining.",
+      "Headings should never use standard bold unless specifically required; rely on sizing and tracking-tight.",
+      "Overlines/labels must be uppercase with wide letter spacing."
+    ]
+  },
+  "layout": {
+    "strategy": "MODE B: THE 'CONTROL ROOM' GRID",
+    "spacing_scale": "p-6 or p-8 inside cards. No tight padding.",
+    "container": "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8",
+    "grid_system": {
+      "base": "grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-6",
+      "summary_cards": "col-span-1",
+      "main_chart": "col-span-1 md:col-span-2 lg:col-span-3",
+      "feed_list": "col-span-1 lg:col-span-1 row-span-2"
+    },
+    "surface_rules": {
+      "dashboard_cards": "Flat solid surfaces (bg-white), 1px subtle border (border-[#EAE8E3]), rounded-lg (8px), no shadow by default.",
+      "header": "Solid background with a hard bottom border. Avoid glassmorphism to keep data crisp."
+    }
+  },
+  "components": {
+    "buttons": {
+      "primary": "bg-[#1F4E3D] text-white rounded-lg px-6 py-2.5 font-medium hover:bg-[#163B2E] transition-colors",
+      "secondary": "bg-[#F3F1ED] text-[#212421] rounded-lg px-6 py-2.5 font-medium hover:bg-[#EAE8E3] transition-colors",
+      "destructive": "bg-transparent text-[#D26A59] border border-[#D26A59] rounded-lg px-6 py-2.5 hover:bg-[#D26A59] hover:text-white transition-colors"
+    },
+    "forms": {
+      "inputs": "bg-white border border-[#EAE8E3] rounded-lg px-4 py-2.5 text-[#212421] focus:ring-2 focus:ring-[#5C8065] focus:border-transparent outline-none transition-all",
+      "labels": "text-sm font-medium text-[#696E69] mb-1.5 block"
+    },
+    "charts": {
+      "library": "Recharts",
+      "trends": "Area chart for Income vs Expense. Use smooth curve (monotone). Fill with gradient (Terracotta for expense, Moss for income) to zero opacity at bottom.",
+      "breakdown": "Donut chart for categories. Use chart_palette. Inner radius 60%, no strokes between slices for a seamless ceramic feel."
+    },
+    "tables": {
+      "style": "w-full text-left border-collapse",
+      "headers": "text-xs tracking-[0.2em] uppercase font-bold text-[#696E69] pb-4 border-b border-[#EAE8E3]",
+      "rows": "border-b border-[#EAE8E3] hover:bg-[#FBFBF9] transition-colors",
+      "cells": "py-4 text-sm text-[#212421]"
+    },
+    "progress_bars": {
+      "style": "h-2 w-full bg-[#F3F1ED] rounded-full overflow-hidden",
+      "fill_budget": "bg-[#E8B253]",
+      "fill_savings": "bg-[#5C8065]"
+    }
+  },
+  "motion": {
+    "hover": "Slight lift (-translate-y-0.5) and subtle shadow increase (shadow-md) on cards.",
+    "transitions": "transition-all duration-200 ease-out",
+    "page_load": "Staggered fade-in for dashboard widgets."
+  },
+  "icons_and_assets": {
+    "library": "lucide-react",
+    "style": "Stroke width 1.5, clean, unopinionated.",
+    "usage": "Use icons sparingly. Pair with labels for clarity."
+  },
+  "accessibility_and_testing": {
+    "contrast": "Ensure all text meets APCA/WCAG standards. Do not use gray-on-gray for essential numbers.",
+    "focus": "Focus rings must be clearly visible (e.g., focus:ring-2 focus:ring-[#1F4E3D]).",
+    "testing_attributes": "All interactive elements MUST include data-testid (e.g., data-testid='add-transaction-button')."
+  },
+  "media": {
+    "image_urls": [
+      {
+        "url": "https://images.pexels.com/photos/36712225/pexels-photo-36712225.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+        "category": "user_avatar",
+        "description": "Studio portrait of a young man for the user profile avatar, warm and neutral."
+      }
+    ]
+  },
+  "instructions_to_main_agent": [
+    "Strictly follow the color hex codes provided. Do NOT use default Tailwind blues or purples.",
+    "Ensure the currency symbol is everywhere shown as ₹.",
+    "Use Recharts for the insights dashboard. Specifically build an Area chart for trends and a Donut chart for category breakdown.",
+    "Build custom category management alongside default categories.",
+    "Implement budgeting UI with progress bars indicating spend vs limit.",
+    "Implement savings goals UI with progress indicators.",
+    "Never use generic card drop-shadows globally; rely on the 1px border rule for structure, activating shadow only on hover where applicable."
+  ]
+}
