@@ -353,10 +353,13 @@ async def admin_dismiss_reset_request(token: str, _: dict = Depends(admin_user))
 @api_router.get("/admin/users")
 async def list_users(_: dict = Depends(admin_user)):
     users = await db.users.find({}, {"_id": 0, "password_hash": 0}).sort("created_at", 1).to_list(1000)
-    # Attach company memberships
+    # Batch-fetch all memberships once (avoids N+1)
+    all_memberships = await db.company_members.find({}, {"_id": 0, "user_id": 1, "company_id": 1}).to_list(10000)
+    membership_map = defaultdict(list)
+    for m in all_memberships:
+        membership_map[m["user_id"]].append(m["company_id"])
     for u in users:
-        memberships = await db.company_members.find({"user_id": u["id"]}, {"_id": 0}).to_list(1000)
-        u["company_ids"] = [m["company_id"] for m in memberships]
+        u["company_ids"] = membership_map.get(u["id"], [])
     return users
 
 
@@ -500,6 +503,8 @@ async def list_transactions(
     category: Optional[str] = None,
     start_date: Optional[str] = None,
     end_date: Optional[str] = None,
+    limit: int = 1000,
+    skip: int = 0,
     company: dict = Depends(active_company),
 ):
     q = {"company_id": company["id"]}
@@ -513,7 +518,15 @@ async def list_transactions(
             q["date"]["$gte"] = start_date
         if end_date:
             q["date"]["$lte"] = end_date
-    items = await db.transactions.find(q, {"_id": 0}).sort("date", -1).to_list(5000)
+    safe_limit = max(1, min(limit, 5000))
+    safe_skip = max(0, skip)
+    items = (
+        await db.transactions.find(q, {"_id": 0})
+        .sort("date", -1)
+        .skip(safe_skip)
+        .limit(safe_limit)
+        .to_list(safe_limit)
+    )
     return items
 
 
@@ -609,7 +622,10 @@ async def delete_goal(goal_id: str, company: dict = Depends(active_company)):
 # ---------- Insights (scoped) ----------
 @api_router.get("/insights/summary")
 async def insights_summary(company: dict = Depends(active_company)):
-    txns = await db.transactions.find({"company_id": company["id"]}, {"_id": 0}).to_list(10000)
+    txns = await db.transactions.find(
+        {"company_id": company["id"]},
+        {"_id": 0, "type": 1, "amount": 1, "category": 1, "date": 1},
+    ).to_list(20000)
     total_income = sum(t["amount"] for t in txns if t["type"] == "income")
     total_expense = sum(t["amount"] for t in txns if t["type"] == "expense")
     by_month_income, by_month_expense = defaultdict(float), defaultdict(float)
@@ -646,10 +662,22 @@ async def insights_summary(company: dict = Depends(active_company)):
 @api_router.get("/insights/budget-progress")
 async def budget_progress(company: dict = Depends(active_company)):
     budgets = await db.budgets.find({"company_id": company["id"]}, {"_id": 0}).to_list(1000)
-    current_ym = datetime.now(timezone.utc).strftime("%Y-%m")
+    now = datetime.now(timezone.utc)
+    month_start = now.replace(day=1).strftime("%Y-%m-%d")
+    # First day of next month (string compare-safe since YYYY-MM-DD)
+    if now.month == 12:
+        next_month = now.replace(year=now.year + 1, month=1, day=1)
+    else:
+        next_month = now.replace(month=now.month + 1, day=1)
+    month_end = next_month.strftime("%Y-%m-%d")
     txns = await db.transactions.find(
-        {"company_id": company["id"], "type": "expense", "date": {"$regex": f"^{current_ym}"}}, {"_id": 0}
-    ).to_list(5000)
+        {
+            "company_id": company["id"],
+            "type": "expense",
+            "date": {"$gte": month_start, "$lt": month_end},
+        },
+        {"_id": 0, "category": 1, "amount": 1},
+    ).to_list(10000)
     spent = defaultdict(float)
     for t in txns:
         spent[t["category"]] += t["amount"]
